@@ -4,6 +4,7 @@ use crate::spawn;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DesktopApp {
+    pub(crate) prefix: String,
     pub(crate) name: String,
     pub(crate) exec: String,
     pub(crate) icon: Option<String>,
@@ -12,6 +13,10 @@ pub struct DesktopApp {
 }
 
 impl DesktopApp {
+    pub fn prefix(&self) -> &str {
+        &self.prefix
+    }
+
     pub fn name(&self) -> &str {
         &self.name
     }

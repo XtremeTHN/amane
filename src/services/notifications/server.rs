@@ -69,8 +69,8 @@ fn notify(method: &Method) {
         summary: String::from(summary.text()),
         body: String::from(body.text()),
         icon: String::from(icon.text()),
+        desktop_entry: String::from(hints.get("desktop-entry").text()),
         image: image_hint::read(hints),
-
         urgency: Urgency::from_level(hints.get("urgency").number()),
 
         actions,

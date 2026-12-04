@@ -14,6 +14,8 @@ pub struct Notification {
 
     pub(crate) image: String,
 
+    pub(crate) desktop_entry: String,
+
     pub(crate) urgency: Urgency,
 
     // the "default" action is kept apart, it has no button of its own
@@ -30,9 +32,9 @@ pub struct Notification {
 // a button a notification asks for, like "reply" or "open"
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Action {
-    pub(crate) key: String,
+    pub key: String,
 
-    pub(crate) label: String,
+    pub label: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -74,6 +76,11 @@ impl Notification {
     // a picture for this one notification, like a sender's avatar: a file path, a file url, or empty
     pub fn image(&self) -> &str {
         &self.image
+    }
+
+    // desktop file name representing the calling program
+    pub fn desktop_entry(&self) -> &str {
+        &self.desktop_entry
     }
 
     pub fn urgency(&self) -> Urgency {

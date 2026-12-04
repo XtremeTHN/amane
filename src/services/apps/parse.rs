@@ -19,6 +19,12 @@ pub fn id(applications: &Path, path: &Path) -> Option<String> {
 
 // none for files that are not programs, or that ask not to be shown in menus
 pub fn read(path: &Path, icon_folders: &[Vec<PathBuf>]) -> Option<DesktopApp> {
+    let prefix = path
+        .file_stem()
+        .map(|s| s.to_string_lossy())
+        .unwrap_or_default()
+        .to_string();
+
     let text = fs::read_to_string(path).ok()?;
 
     let fields = main_section(&text);
@@ -36,7 +42,9 @@ pub fn read(path: &Path, icon_folders: &[Vec<PathBuf>]) -> Option<DesktopApp> {
 
     let icon = fields.get("Icon").map(|icon| icon.to_string());
 
-    let icon_path = icon.as_deref().and_then(|icon| find_icon(icon, icon_folders));
+    let icon_path = icon
+        .as_deref()
+        .and_then(|icon| find_icon(icon, icon_folders));
 
     let description = fields
         .get("Comment")
@@ -44,6 +52,7 @@ pub fn read(path: &Path, icon_folders: &[Vec<PathBuf>]) -> Option<DesktopApp> {
         .map(|description| description.to_string());
 
     Some(DesktopApp {
+        prefix,
         name,
         exec,
         icon,
