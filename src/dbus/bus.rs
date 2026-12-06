@@ -1,6 +1,9 @@
-use std::sync::LazyLock;
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex, Once};
+use std::thread;
 
 use zbus::blocking::Connection;
+use zbus::blocking::fdo::DBusProxy;
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
 
 use super::{Argument, Value, convert};
@@ -13,6 +16,10 @@ use super::{Argument, Value, convert};
 static SESSION: LazyLock<Option<Connection>> = LazyLock::new(|| Connection::session().ok());
 
 static SYSTEM: LazyLock<Option<Connection>> = LazyLock::new(|| Connection::system().ok());
+
+type WatcherCallback = Box<dyn FnOnce() + Send>;
+static WATCHER_NAMES: LazyLock<Mutex<HashMap<String, Vec<WatcherCallback>>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 #[derive(Clone, Copy)]
 pub struct Bus {
@@ -139,5 +146,71 @@ impl Bus {
             reply,
             Ok(RequestNameReply::PrimaryOwner | RequestNameReply::AlreadyOwner)
         )
+    }
+
+    pub fn watch(&self) {
+        static STARTED: Once = Once::new();
+
+        STARTED.call_once(|| {
+            thread::spawn(|| {
+                let Some(connection) = Bus::session().connection else {
+                    return;
+                };
+
+                let signals = match DBusProxy::new(connection)
+                    .and_then(|proxy| proxy.receive_name_owner_changed())
+                {
+                    Ok(signals) => signals,
+                    Err(error) => {
+                        return;
+                    }
+                };
+
+                for signal in signals {
+                    let Ok(args) = signal.args() else {
+                        continue;
+                    };
+
+                    // a name that gained an owner has not vanished
+                    if args.new_owner().is_some() {
+                        continue;
+                    }
+
+                    let callbacks = WATCHER_NAMES
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .remove(args.name().as_str());
+
+                    // the lock is released first: a callback may watch another name
+                    for callback in callbacks.into_iter().flatten() {
+                        callback();
+                    }
+                }
+            });
+        });
+    }
+
+    pub fn watch_name(&self, name: String, callback: impl FnOnce() + Send + 'static) {
+        WATCHER_NAMES
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entry(name)
+            .or_default()
+            .push(Box::new(callback));
+    }
+
+    pub fn name_owner(&self, name: &str) -> Option<String> {
+        let reply = self
+            .connection?
+            .call_method(
+                Some("org.freedesktop.DBus"),
+                "/org/freedesktop/DBus",
+                Some("org.freedesktop.DBus"),
+                "GetNameOwner",
+                &(name,),
+            )
+            .ok()?;
+
+        reply.body().deserialize::<String>().ok()
     }
 }

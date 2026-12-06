@@ -17,6 +17,8 @@ pub enum Value {
     // arrays, and the fields of a struct
     List(Vec<Value>),
 
+    Bytes(Vec<u8>),
+
     Map(BTreeMap<String, Value>),
 }
 
@@ -91,6 +93,14 @@ impl Value {
         };
 
         list
+    }
+
+    pub fn bytes(&self) -> &[u8] {
+        let Value::Bytes(buf) = self else {
+            return &[];
+        };
+
+        buf
     }
 
     pub fn get(&self, key: &str) -> &Value {

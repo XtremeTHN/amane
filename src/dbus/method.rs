@@ -13,6 +13,8 @@ pub struct Method {
     pub(crate) name: String,
 
     pub(crate) arguments: Vec<Value>,
+
+    pub(crate) sender: String,
 }
 
 // empty when the bus could not be reached
@@ -27,8 +29,18 @@ impl Method {
         &self.name
     }
 
+    pub fn sender(&self) -> &str {
+        &self.sender
+    }
+
     pub fn arguments(&self) -> &[Value] {
         &self.arguments
+    }
+
+    pub fn reply_error(&self, error_name: &str, body: String) {
+        let _ = self
+            .connection
+            .reply_error(&self.message.header(), error_name, &body);
     }
 
     // a failed reply means the caller already left, so there is nobody to tell
@@ -90,12 +102,14 @@ impl Iterator for Methods {
             };
 
             let name = message.header().member().map(|name| name.to_string());
+            let sender = message.header().sender().map(|name| name.to_string());
 
             let method = Method {
                 connection,
 
                 name: name.unwrap_or_default(),
                 arguments: convert::arguments(&message),
+                sender: sender.unwrap_or_default(),
 
                 message,
             };

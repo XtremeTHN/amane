@@ -14,6 +14,8 @@ pub struct Signal {
     pub(crate) path: String,
 
     pub(crate) arguments: Vec<Value>,
+
+    pub(crate) name: String,
 }
 
 // empty when the bus could not be reached
@@ -22,6 +24,9 @@ pub struct Signals {
 }
 
 impl Signal {
+    pub fn name(&self) -> &str {
+        &self.name
+    }
     pub fn sender(&self) -> &str {
         &self.sender
     }
@@ -52,6 +57,22 @@ impl Bus {
 
         Signals { messages }
     }
+
+    pub fn batch_signals(&self, interface: &str) -> Signals {
+        let rule = MatchRule::builder()
+            .msg_type(Type::Signal)
+            .interface(interface)
+            .expect("failed to watch signals: bad interface name")
+            .build();
+
+        let messages = self
+            .connection
+            .and_then(|connection| MessageIterator::for_match_rule(rule, connection, None).ok());
+
+        Signals { messages }
+    }
+
+    // pub fn signals_
 }
 
 impl Iterator for Signals {
@@ -68,10 +89,12 @@ impl Iterator for Signals {
 
             let sender = header.sender().map(|name| name.to_string());
             let path = header.path().map(|path| path.to_string());
+            let name = header.member().map(|m| m.to_string());
 
             let signal = Signal {
                 sender: sender.unwrap_or_default(),
                 path: path.unwrap_or_default(),
+                name: name.unwrap_or_default(),
 
                 arguments: convert::arguments(&message),
             };

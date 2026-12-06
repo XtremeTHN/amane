@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use zbus::Message;
-use zbus::zvariant::{ObjectPath, Structure, StructureBuilder, Value as Variant};
+use zbus::zvariant::{ObjectPath, Signature, Structure, StructureBuilder, Value as Variant};
 
 use super::{Argument, Value};
 
@@ -25,9 +25,16 @@ pub fn value(variant: &Variant) -> Value {
         // a variant only wraps another value, amane has no use for the wrapper
         Variant::Value(inner) => value(inner),
 
-        Variant::Array(array) => Value::List(values(array.inner())),
+        Variant::Array(array) => {
+            if array.element_signature() == &Signature::U8 {
+                let bytes: Vec<u8> = array.iter().filter_map(|e| u8::try_from(e).ok()).collect();
+                Value::Bytes(bytes)
+            } else {
+                Value::List(values(array.inner()))
+            }
+        }
         Variant::Structure(structure) => Value::List(values(structure.fields())),
-
+        // Variant::
         Variant::Dict(dict) => {
             let mut map = BTreeMap::new();
 
