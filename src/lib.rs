@@ -29,7 +29,7 @@ pub use app::App;
 pub use dbus::{Argument, Bus, Method, Signal, Value};
 pub use files::watch_file;
 pub use full::Full;
-pub use graphics::{Cap, Color, Gradient, Weight};
+pub use graphics::{Bitmap, Cap, Color, Gradient, Weight, register, unregister};
 pub use input::cursor_names::{
     Crosshair, Default, Grab, Grabbing, Move, NotAllowed, Pointer, ResizeBottom, ResizeBottomLeft,
     ResizeBottomRight, ResizeHorizontal, ResizeLeft, ResizeRight, ResizeTop, ResizeTopLeft,
@@ -49,7 +49,8 @@ pub use services::{
     Palette, Pam, PamConfig, PamError, PamMessage, PamMessageKind, PamResult, Service, Urgency,
     Workspace, Workspaces,
 };
-pub use style::{Fill, Image, Mask, Radius, Shadow};
+
+pub use style::{Fill, Fit, Image, Mask, Radius, Shadow};
 pub use widgets::{
     Arc, Canvas, Circle, Column, Line, Path, Rectangle, Row, ScrollArea, Shape, Stack, Text,
     TextInput, Widget,

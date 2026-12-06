@@ -1,6 +1,6 @@
-use std::path::{Path, PathBuf};
-
 use crate::graphics::{Area, image};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub struct Image {
     pub(crate) path: PathBuf,

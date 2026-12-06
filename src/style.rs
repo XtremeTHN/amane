@@ -4,6 +4,6 @@ mod radius;
 mod shadow;
 
 pub use fill::{Fill, Mask};
-pub use image::Image;
+pub use image::{Fit, Image};
 pub use radius::Radius;
 pub use shadow::{Kind, Shadow};

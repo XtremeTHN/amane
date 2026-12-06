@@ -62,6 +62,40 @@ type Key = (PathBuf, Option<(u32, u32)>, u32);
 static LOADED: LazyLock<Mutex<HashMap<Key, Option<Arc<Bitmap>>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
+const MEMORY_PREFIX: &str = "memory:";
+
+impl Bitmap {
+    /// `pixels` is RGBA with plain alpha, exactly `width * height * 4` bytes.
+    pub fn from_rgba(width: u32, height: u32, pixels: impl Into<Arc<Vec<u8>>>) -> Option<Self> {
+        let pixels = pixels.into();
+
+        let expected = (width as usize)
+            .checked_mul(height as usize)?
+            .checked_mul(4)?;
+        (width > 0 && height > 0 && pixels.len() == expected).then(|| Self {
+            width,
+            height,
+            pixels,
+        })
+    }
+}
+
+pub fn register(name: &str, bitmap: Bitmap) -> PathBuf {
+    let path = PathBuf::from(format!("{MEMORY_PREFIX}{name}"));
+    LOADED
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert((path.clone(), None, 0), Some(Arc::new(bitmap)));
+    path
+}
+
+pub fn unregister(path: &Path) {
+    LOADED
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .retain(|(p, _, _), _| p != path);
+}
+
 /*
  * decoding a large image takes long enough to drop frames, so it happens
  * on its own thread; until it is done this gives none and the image is
@@ -121,10 +155,11 @@ fn decode(key: Key) {
 pub fn forget(image: &Arc<Bitmap>) {
     let mut loaded = LOADED.lock().unwrap_or_else(PoisonError::into_inner);
 
-    loaded.retain(|(_, cover, _), kept| {
+    loaded.retain(|(path, cover, _), kept| {
         let same = kept.as_ref().is_some_and(|kept| Arc::ptr_eq(kept, image));
+        let in_memory = path.to_str().is_some_and(|p| p.starts_with(MEMORY_PREFIX));
 
-        cover.is_some() || !same
+        cover.is_some() || !same || in_memory
     });
 }
 

@@ -18,6 +18,7 @@ pub use geometry::{Area, Corners};
 pub use gpu::Gpu;
 pub(crate) use gpu::Session as GpuSession;
 pub use gradient::Gradient;
+pub use image::{Bitmap, register, unregister};
 pub use outline::Outline;
 pub use path::{BezierPath, PathBuilder};
 pub use renderer::{Renderer, VALUE_ROWS};
