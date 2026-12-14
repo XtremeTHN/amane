@@ -15,6 +15,7 @@ mod update;
 mod wake;
 mod windows;
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use smithay_client_toolkit::reexports::protocols::wp::{
@@ -113,7 +114,7 @@ impl WaylandApp {
         normal_views: Vec<NamedWindow>,
         per_monitor: Vec<fn(&Monitor) -> LayerWindow>,
         lock_view: Option<fn(&Monitor) -> LayerWindow>,
-        handlers: Option<IpcHandlers>,
+        handlers: Option<Arc<IpcHandlers>>,
         scale_factor: ScaleFactor,
         animation_frame_interval: Option<Duration>,
     ) -> Self {

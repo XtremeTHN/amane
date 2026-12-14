@@ -6,6 +6,7 @@ use crate::scale::ScaleFactor;
 use crate::wayland::WaylandApp;
 use crate::window::NamedWindow;
 use crate::{LayerWindow, Monitor, Window};
+use std::sync::Arc;
 use std::{num::NonZeroU32, time::Duration};
 
 #[derive(Default)]
@@ -122,7 +123,7 @@ impl App {
             if self.ipc_disabled {
                 None
             } else {
-                Some(self.handlers)
+                Some(Arc::new(self.handlers))
             },
             self.scale_factor,
             self.animation_fps_limit

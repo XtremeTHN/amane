@@ -1,6 +1,7 @@
 use std::fs;
 use std::io::Write;
 use std::os::unix::net::{UnixListener, UnixStream};
+use std::sync::Arc;
 use std::time::Duration;
 
 use smithay_client_toolkit::reexports::calloop::{
@@ -11,14 +12,14 @@ use crate::ipc::{IpcCall, IpcHandlers, ipc_socket};
 
 use super::WaylandState;
 
-pub fn insert(handle: &LoopHandle<'static, WaylandState>, handlers: IpcHandlers) {
+pub fn insert(handle: &LoopHandle<'static, WaylandState>, handlers: Arc<IpcHandlers>) {
     let source = Generic::new(listen(), Interest::READ, Mode::Level);
 
     handle
         .insert_source(source, move |_, listener, state| {
             // a failed call only loses that call, the shell keeps running
             if let Ok((stream, _)) = listener.accept() {
-                answer(stream, &handlers);
+                answer(stream, handlers.clone());
 
                 state.request_frames();
             }
@@ -49,7 +50,7 @@ fn listen() -> UnixListener {
     listener
 }
 
-fn answer(mut stream: UnixStream, handlers: &IpcHandlers) {
+fn answer(mut stream: UnixStream, handlers: Arc<IpcHandlers>) {
     // a client that never finishes sending must not freeze the shell
     let timeout = Some(Duration::from_secs(1));
 
@@ -61,7 +62,8 @@ fn answer(mut stream: UnixStream, handlers: &IpcHandlers) {
         return;
     };
 
-    let reply = handlers.run(&call);
-
-    let _ = stream.write_all(reply.as_bytes());
+    std::thread::spawn(move || {
+        let reply = handlers.run(&call); // needs handlers in an Arc
+        let _ = stream.write_all(reply.as_bytes());
+    });
 }
